@@ -11,7 +11,7 @@
 ## Process map
 
 - Electron Main: lifecycle, window manager (restore, geometry, focus, single-instance lock, deep links), menus, dialogs, notifications, updater (manual only), localhost server bootstrap (random port + per-launch password).
-- Server (utility process / in-process Node): sessions, tools, permissions, worktrees, model router, engram service, SSE broadcast to all windows.
+- Server (utility process / in-process Node): sessions, tools, permissions, approvals, worktrees, model router, engram service, sensor bus (sources, observations, watches, loopback bridge, stdio sidecars, the model-independent halt), SSE broadcast to all windows.
 - Renderer (per window): SolidJS workbench, Monaco editor, chat, diff, file tree, terminal (xterm), status badges. Never reads filesystem via IPC. All file/git/model access goes through server HTTP/SSE.
 
 ## Protocol

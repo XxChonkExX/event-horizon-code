@@ -2,7 +2,7 @@
 
 ## Model
 
-- Least privilege. Tools default to ask. bash and write outside workspace default to deny.
+- Least privilege. Tools default to `ask`; writes outside the workspace are refused by containment, not by a permission value.
 - Permission gate runs before execution, per tool pattern, per workspace, per agent mode.
 - MCP servers run as subprocesses with env allowlist. Treat tool output as untrusted (prompt injection).
 - Local server: 127.0.0.1 only, per-launch random password, Basic auth. No LAN exposure by default.
@@ -13,10 +13,13 @@
   - Plaintext backups (taken before existing keys are sealed, also offered by the panel) live in `~/.eventhorizon/backups/<timestamp>/secrets.json` - outside every workspace, so agent file tools cannot reach them, and the shell credential rule refuses the filename. They are listed in the panel and deletable there once moved somewhere safe; they are plaintext by design and the panel says so.
   - The file is written owner-only (`0600`) where the OS supports it; on Windows it inherits the workspace folder's ACL. The status API never returns a key value, the audit log records provider names and storage state only, and the credential denylist still keeps agent tools from reading the file.
 - CSP in renderer. contextIsolation true, nodeIntegration false. No remote content in windows.
-- **Permissions (microphone, camera, clipboard, …).** Electron *grants* permission requests by default. EHC keeps that for windows it opened itself, scoped twice: the **microphone** to its own windows (speech-to-text), and the **camera** to the camera window alone (`src/main/index.ts`, `session.setPermissionCheckHandler` / `setPermissionRequestHandler`; membership is decided by window identity, not by URL). A webContents that is not one of ours, or a sub-frame, gets nothing. Do not replace these handlers with a deny-by-default list: that is exactly how 0.0.3e's last build lost clipboard copy and terminal paste.
+- **Permissions (microphone, camera, clipboard, …).** Electron *grants* permission requests by default. EHC keeps that for windows it opened itself, scoped twice: the **microphone** to its own windows (speech-to-text), and the **camera** to the camera window alone (`src/main/index.ts`, `session.setPermissionCheckHandler` / `setPermissionRequestHandler`; membership is decided by window identity, not by URL). A webContents that is not one of ours, or a sub-frame, gets nothing, and **screen capture (`display-capture`) is refused everywhere** - refused explicitly since Electron 45, where it became its own permission. Do not replace these handlers with a deny-by-default list: that is exactly how 0.0.3e's last build lost clipboard copy and terminal paste.
   - **Camera frames** (`src/server/sensors.ts`): a frame goes to the engine on this machine by default. Sending one to a BYOK provider requires `allowRemote: true` in the request - the UI's consent lives only in the camera window's session and is never saved - and the server refuses with 403 before any request otherwise. Only providers with a key are listed, the lane list never carries a key, frames are validated (JPEG/PNG/WebP data URL, 2 MB cap; SVG refused) and never written to disk, and each look is audited by lane and byte count. `npm run sensors:test` covers the gate against a loopback stub.
-  - Verified in the running app: clipboard read/write and notifications `granted`, microphone `granted`, `getUserMedia({video})` refused with `NotAllowedError`, and with no handlers at all every one of them is granted (which is why the default is kept rather than re-invented).
-  - The **check** stage applies the same rule since `main` after 0.0.4a: only our own main frame is granted anything. The 0.0.4a artifacts still grant non-media permissions at the check stage to any webContents; that cannot be reached there because the renderer's CSP forbids remote frames and navigation is blocked, but it is the first thing to close before any embedded web content exists (`docs/BROWSER.md`, step S4.0).
+  - Verified in the running app: clipboard read/write and notifications `granted`, microphone `granted`, `getUserMedia({video})` refused with `NotAllowedError`, screen capture refused, and with no handlers at all every one of them is granted (which is why the default is kept rather than re-invented).
+  - The **check** stage applies the same rule: only our own main frame is granted anything.
+- **The in-app browser window is a separate, hardened session** (`src/main/browser.ts`, `src/shared/browserPolicy.ts`): its own in-memory partition, no preload, every permission denied, only public http(s), loopback and private addresses blocked by literal, name and resolved record, `window.open` denied, downloads cancelled. It cannot see or reach the app runtime. The agent has no tool that drives it yet.
+- **The sensor bus** (`src/server/sensorBus.ts`): a source is off until the user starts it; the agent gets bounded observations only, through `sensor_observe`, which asks on every use like `camera_look`. `POST /api/sensors/stop-all` is the model-independent stop - every source off, every watch removed, the bridge closed, the bus halted until the user resumes; the model has no tool that lifts it. The loopback bridge token (`~/.eventhorizon/sensors.json`) is refused to agent tools like the runtime descriptor. A stdio sidecar (`POST /api/sensors/stdio`) is an operator-configured program: it is spawned without a shell, with `EH_PASS` and `EH_AUDIT_LOG` removed from its environment, behind line and rate caps, and the model can neither configure nor start one.
+- **Permission config is re-read from disk on every check** (`readPermissions`): no cache keyed on file time and size, which could return a stale permission table after a same-size rewrite. Absent config means the defaults; present-but-unreadable or unparsable means `broken`, and write and exec tools fail closed (`ask`). `npm run guards:test`.
 
 ## Network egress inventory (zero-telemetry sweep, 2026-11-24; extended 2026-11-25 for optional downloads)
 
@@ -39,8 +42,8 @@ Sweep results (2026-11-24): no analytics/beacon/updater symbol in the source or 
 
 ## Build
 
-- Reproducible, pinned lockfile, SBOM in CI.
-- Code signing: macOS notarized DMG, Windows signed EXE/MSI, Linux signed AppImage/deb/rpm.
+- Reproducible, pinned lockfile.
+- Code signing is **not in place**: releases are unsigned (Windows SmartScreen and macOS Gatekeeper warn). Signed Windows installers and a notarized macOS DMG are the goal, pending a certificate.
 - No auto-update phone-home. Manual check only.
 - No Sentry, no PostHog, no analytics.
 

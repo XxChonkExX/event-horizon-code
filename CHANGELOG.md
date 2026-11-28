@@ -5,14 +5,27 @@ Format: Keep a Changelog; semver. Negative results are recorded, not hidden.
 
 ## [Unreleased]
 
-### stdio sidecar sources (N3, the half that was missing)
+## [0.0.5b] - 2026-11-28 - Electron 45, stdio sidecar sources, vision robustness
+
+A re-release inside `0.0.5` (`package.json` stays `0.0.5`). No breaking change. Code is identical to the tree that passed the full suite at `32ea8f5`: **25 stages, 772 checks + 14 smoke, ALL PASS**; CI re-runs the full suite on the tag.
+
+### Electron 42 -> 45.5.0 (security: 42 reached end of life 2026-10-20)
+- Exact pin; Chromium 156; Node 24; native `better-sqlite3` + `node-pty` rebuilt clean; no app-code change. `display-capture` (screen capture) is now refused explicitly on every window — it was refused only by accident before. macOS needs 13 or later. `docs/UPGRADE-ELECTRON.md`. npm 11 `allow-scripts` is recorded for dev installs.
+- `docs/SPATIAL-XR.md` re-measured `navigator.xr` on 45.5.0: absent; stock Electron still cannot reach a headset.
+
+### stdio sidecar sources (the sensor bus's missing half)
 
 - **`POST /api/sensors/stdio` + `DELETE /api/sensors/stdio/:id`** (`src/server/sensorBus.ts`): an **operator-configured** external tool becomes a sensor source - the app spawns the operator's command **without a shell** (argv array), **scrubs `EH_PASS` + `EH_AUDIT_LOG` from its environment**, reads **JSON Lines** from stdout (`{kind, payload, ref}`) into bounded `Observation`s (256 KB line cap, 20/s rate cap - a flooding sidecar is stopped, not trusted), reports honest `off`/`error`/`live` state, and is stopped + unregistered by `DELETE`. The **model can observe a live sidecar (`sensor_observe`, `ask`) but has no tool to configure, start or stop one.** This is the clean extension point that keeps bespoke hardware out of the harness: a scanner sidecar, a robot telemetry daemon, a printer-camera bridge all become plain sources (`N4b` path for a Linux `tribuutscan` sidecar). 79 sensor-bus checks (was 68) incl. spawn/JSON/scrub/rate/kill.
 
-### H4 + vision robustness (not part of `0.0.5a`)
+### 3D scanner research and vision robustness
+
+- **Creality CR-Scan Ferret identified, probed, first capture** (`docs/SPATIAL-SCANNING.md` "H4 live test", `docs/PENDING-SENSOR-3D.md`): USB `VID_2BC5&PID_069C` (Orbbec); its RGB camera works as a camera source (640x480 verified) and **the bundled engine's vision lane described a real frame from it**. **Depth is not available**: Orbbec's own issue #136 states the device "uses a dedicated SDK" — colour, IR and IMU are reachable through a patched Orbbec SDK, depth is gated by the vendor. The open path (a Linux raw-UVC sidecar through `POST /api/sensors/stdio`) is documented, not shipped. **3D scanning is not a feature of this release.**
 
 - **Creality CR-Scan Ferret (H4) identified + probed + first capture** (`docs/SPATIAL-SCANNING.md` "H4 live test", `N4b`): USB `VID_2BC5&PID_069C`, Orbbec; Depth/IR/RGB camera interfaces; **RGB 640x480 @ ~15 fps real frame + non-blank pixels + PNG verified**; **Depth + IR not exposed as webcam streams -> Orbbec SDK v2** (does **not** require NVIDIA; `Creality Scan` needs CUDA and isn't installed; nothing downloaded; no 3D source class yet). **Vision model on the physical capture verified** (`gemma4-e4b` + `mmproj`, `POST /api/sensors/camera/look lane=engine`, accurate description).
-- **`look()` vision `numPredict` 180 -> 400** (`src/server/sensors.ts`, engine + Ollama + BYOK): on thinking models (`gemma4-e4b`), `numPredict=180` can be consumed by `reasoning_content`, hitting `finish_reason=length` with empty `message.content`, so `camera_look`/`sensor_observe` returned "no text"; fixed + `sensors:test` + typecheck + live re-test green. No other behaviour change.
+- **`look()` vision `numPredict` 180 -> 400** (`src/server/sensors.ts`, engine + Ollama + BYOK): on thinking models (`gemma4-e4b`), `numPredict=180` can be consumed by `reasoning_content`, hitting `finish_reason=length` with empty `message.content`, so `camera_look`/`sensor_observe` returned "no text" on complex frames; fixed + `sensors:test` + typecheck + live re-test green. No other behaviour change.
+
+### Docs
+- `README.md` rewritten to match this release (features, platform table, known issues); `AGENTS.md` trimmed to rules + current notes; `docs/SENSORS.md`, `SECURITY.md`, `PRIVACY.md`, `ARCHITECTURE.md`, `ROADMAP.md` brought current.
 
 ### Electron 45.5.0 (H1; security — 42 was EOL 2026-10-20)
 
