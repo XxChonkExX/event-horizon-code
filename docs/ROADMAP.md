@@ -62,6 +62,29 @@ Unattended missions with explicit scope + expiration; scheduled workflows; multi
 4. **Model Crucible / Evaluation Lab** — identical tasks across models/prompts/configs; dimensions: task success, correctness, tool efficiency, reliability, honesty, security, autonomy, resource use. Never one aggregate score.
 5. **Workflow Composer** — visual composition of agent/script/approval/verify/integration nodes.
 
+## Physicalization: the body map (2026-11-28)
+
+The harness was asked what a body still lacks. Read down the "missing" column for the work; every "exists" entry has a test or a measured run behind it.
+
+| Faculty | Exists | Missing |
+|---|---|---|
+| **Eyes** | Camera window; vision Look on the local engine (or Ollama, or BYOK with explicit consent); `camera_look` and `sensor_observe`, which ask every use; the Radar view of a planar scan | Depth (`docs/SENSORS-FERRET.md`); detection and tracking (S3b); one fused description of a scene; a mapping / point-cloud view |
+| **Ears** | Speech-to-text in the composer (whisper.cpp, on this machine) | Sound as a sensor source (level, events); hands-free interaction from a switch |
+| **Mouth** | Text-to-speech: system voices, the engine's TTS, piper, BYOK | Spoken alerts for watches and approvals |
+| **Senses** | The sensor bus: bounded observations, watches, loopback bridge, stdio sidecars, the one switch, a simulated lidar | IMU; switch-class input (which doubles as the emergency stop); haptic; **a reflex layer that acts without the model** |
+| **Hands** | Digital only: read / write / edit / bash / `run_js`, approvals, the detonation lane | **No actuation lane.** Nothing leaves the app toward hardware. |
+| **Body** | - | A device panel and body map (what is attached, which driver owns it, units, frames, calibration); one clock; opt-in recording and replay |
+
+### Proposed order
+
+1. **Device panel and body map.** Inventory sensors and actuators with driver state, units, frames and calibration. The last two days of hand-run `pnputil` / `usbipd` / `ob_enumerate` probes are this panel, done by hand. No new hardware needed.
+2. **Actuation lane (design first, then one channel).** The efferent half of the bus, mirroring the sensing gate: armed by the user, an action card stating what will move and how far, bounded duration and rate, outputs to a safe state on **Stop everything**, and a dead-man heartbeat so a lost host stops the device. Vocabulary from `docs/SENSORS-ACCESSIBILITY.md` (enabling device, monitored standstill; no press-and-hold). First targets are digital or simulated so it is testable with no hardware.
+3. **Reflex layer.** Deterministic rules over observations (thresholds, change since last reading) that raise events or trigger a bounded action without a model call. The one-switch principle generalised: safety never waits for the model.
+4. **Depth reader sidecar** (P1-P2 in `docs/SENSORS-FERRET.md`), then the Windows reader (P3).
+5. **Layered perception and a mapping view.** Cheap checks often, expensive looks rarely; a WebGL point-cloud / depth panel; frames and meshes exported by file for Blender, Photoshop or ComfyUI.
+6. **Hands-free and accessible.** Switch-class input as a source, the microphone as a source, spoken and haptic alerts.
+7. **Recording and replay, opt-in per source.** Retention stays none by default; a recording exists to debug and to regression-test perception.
+
 ## In progress and scaffolded (designs, not finished)
 
 | Item | Note |

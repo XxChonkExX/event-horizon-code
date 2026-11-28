@@ -39,9 +39,17 @@ Companion documents: `docs/SENSORS.md` (the bus), `docs/SENSOR-SIDECARS.md` (the
 
 If a goal can only be reached by the right-hand column, it is out of scope here and belongs to a private investigation.
 
-## 4. What it would be good for, honestly
+## 4. What it is for (owner's scope, 2026-11-28 - not limited to one use)
 
-Close-range depth (15-72 cm) with an IMU suits **near-field and tabletop** sensing: proximity, approach detection, "is the surface in front clear", object hand-off. It is not a navigation sensor and not a lidar. The Radar view in this app shows a **derived planar projection** (nearest depth per bearing), which is the right first observation for robotics; a full depth frame is too large for an `Observation` and would go to a file with the observation carrying a `ref`.
+Close-range depth (15-72 cm) with an IMU is **near-range 3D vision**. It is not a navigation sensor and not a lidar, but that is the wrong test; the uses the owner named:
+
+- **A robot's eyes, or a second pair of eyes.** A fixed depth head on an arm or a mobile base: "is the surface in front clear", "where is the nearest point", approach detection, object hand-off.
+- **A detail enhancer for fine motor work.** Depth added to the vision model's view, so close-in tasks (placement, alignment, insertion) get range and relief that a 2D picture cannot state. The model reads a fused description, not the depth image.
+- **A live map in a window.** A point-cloud or depth view that updates as the scanner moves (the app's renderer already has WebGL2; this is a panel, not a new runtime).
+- **A feed for other tools.** Frames, depth maps and meshes written to files (`ref` in the observation) for Blender, Photoshop, ComfyUI or any watcher; and, the other way, a local ComfyUI reached as a tool over its HTTP API, gated like any other tool.
+- **A vision tree the model can reason over and act on.** Cheap checks run often (distance thresholds, motion, change since the last look) and describe; expensive looks (a vision model) run rarely and ask. See the reflex layer in `docs/ROADMAP.md`.
+
+The first observation to build is the same for all of them: the **derived planar projection** the Radar view already draws (nearest depth per bearing). A full depth frame is too large for an `Observation` and goes to a file with the observation carrying a `ref`.
 
 ## 5. Plan
 
@@ -50,8 +58,18 @@ Close-range depth (15-72 cm) with an IMU suits **near-field and tabletop** sensi
 | **P0 - ready now** | `depthToSectors()` in `src/shared/radar.ts` (depth image -> `laserscan` sectors) with tests; the sidecar contract (`docs/SENSOR-SIDECARS.md`) | a build window on a machine with commit headroom; **not yet run** | tests green; a synthetic depth image projects to the right sectors |
 | **P1 - confirm** | On the Linux box: `lsusb`, `/dev/video*`, then `tribuutscan` on **this** unit | the Ferret, the Linux box | depth, IR and colour stream on the original Ferret (documented only for the Pro) |
 | **P2 - reader sidecar** | `ehc-ferret-sidecar` (Linux): raw UVC capture -> JSON Lines at <= 20 lines/s: `laserscan` (sectors), `depth` (nearest, bearing, valid %), `imu`; full frames to a file with a `ref` | P1 | registers through `POST /api/sensors/stdio`, shows on the Radar view, `sensor_observe` returns it, **Stop everything** ends the process |
-| **P3 - Windows** | Two candidates: a WinUSB/libusb reader for the packed depth format; or Orbbec's sensor driver plus our `PID_069C` patch (colour/IR only today). Document which, if either, yields depth | a paused-training window (WSL's VM commits up to half of RAM) | a stated result, positive or negative |
+| **P3 - Windows** | A native Windows reader for the same stream (plumbing sketch below). Not started. | a paused-training window for anything that boots WSL | a stated result, positive or negative |
 | **P4 - robotics use** | ROS 2 bridge over `ehc-bridge/1`; watches such as "obstacle closer than 20 cm"; accessibility lens (one switch, spoken alerts) | P2 | a watch fires on a real obstacle and the one switch ends it |
+
+### P3 plumbing sketch (Windows) - to be worked out, not yet tried
+
+The device is the same on Windows; only the access path differs. `usbvideo` owns all three camera interfaces and does not hand the packed depth format to applications (Chromium's camera API times out on it). Three candidates, most to least promising:
+
+1. **Take the depth interface away from `usbvideo` and read it directly** with WinUSB or libusb: send the UVC probe/commit on the control endpoint, read bulk payloads, unpack `Y10`/`Y14` exactly as the Linux reader does over usbfs. Same logic, portable; needs a driver swap for that one interface (reversible), and colour + IR can stay on `usbvideo`.
+2. **Media Foundation on the depth interface**, if Windows lists the packed format for it at all. Unverified; the Linux note that common camera applications cannot negotiate the format suggests it may not.
+3. **Orbbec's sensor driver plus our `PID_069C` patch** - today colour and IR only; depth is gated in the SDK. Useful for comparison, not a path to depth as it stands.
+
+Vendor commands (range mode, exposure) go through the UVC extension unit on the depth interface; on Windows that is reached through the kernel-streaming property interface.
 
 ### P0 specified (implement when a build window exists)
 
