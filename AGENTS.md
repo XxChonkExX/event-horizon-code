@@ -38,7 +38,7 @@ Each rule below is enforced by a test. Do not weaken one to make something pass.
 - **The agentic loop is bounded** (4 steps, budgeted retries, context-overflow recovery, capped tool arguments) and everything is audited to `~/.eventhorizon/audit.jsonl`.
 - **Persistence is SQLite** (`~/.eventhorizon/data.db`); `saveMessages` / `loadMessages` are the only conversation path.
 - **Detonation lane**: `run_js tier:"execute"` needs `sbx` or an OS sandbox backend; without one it refuses. Never weaken that gate.
-- **This machine may share resources with a training run.** Never touch python, port 8901, `D:`, `F:` or training PIDs; EHC's engine uses port 8905. Before `npm run pack*`, a full `npm test` or any multi-minute build, check free RAM (about 8 GB or more) — if headroom is low, defer or ask. Process kills stay scoped to EHC's own names and PIDs.
+- **This machine may share resources with a training run.** Never touch python, port 8901, `D:`, `F:` or training PIDs; EHC's engine uses port 8905. Before anything heavy (`npm run pack*`, a full `npm test`, any multi-minute build) check **commit headroom** (`FreeVirtualMemory`, not free physical RAM — a training run can commit far more than it holds in RAM) and defer or ask when it is low. **WSL never runs while training does:** its VM can commit up to half of system RAM at boot, which on 2026-11-28 exhausted commit and ended a training run the day before a milestone. An operator go-ahead covers the pack; it does not make the VM safe. A background shell job that hangs is ended by its **host PID**, not only the child executable — two forgotten hosts once held 8 GB of commit for a day.
 
 ## Project at a glance
 
@@ -57,6 +57,6 @@ TypeScript/Node server (`src/server/`), SolidJS renderer (`src/renderer/`), Elec
 
 ## Now and next
 
-- **Current release: `0.0.5b`** — `package.json` stays `0.0.5`; the letter is the re-release inside a version. `CHANGELOG.md` is the record, `docs/RELEASE.md` the pipeline.
+- **Current release: `0.0.5b`** (Electron 45.5.0; Windows, Linux and macOS packages from the same tag) — `package.json` stays `0.0.5`; the letter is the re-release inside a version. `CHANGELOG.md` is the record, `docs/RELEASE.md` the pipeline.
 - **In progress:** agent browser tools over the hardened browser window (`docs/BROWSER.md`); the accessibility remainder of the sensor suite — spoken and haptic alerts, switch-class input (`docs/SENSORS-ACCESSIBILITY.md`); 3D sources as stdio sidecars on Linux (`docs/PENDING-SENSOR-3D.md`).
 - **Standing:** keep Electron on a supported major (45 reaches end of life 2027-04-27; `docs/UPGRADE-ELECTRON.md`). The longer list is `docs/ROADMAP.md`.
