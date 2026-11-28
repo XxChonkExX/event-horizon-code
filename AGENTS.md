@@ -58,5 +58,5 @@ TypeScript/Node server (`src/server/`), SolidJS renderer (`src/renderer/`), Elec
 ## Now and next
 
 - **Current release: `0.0.5b`** (Electron 45.5.0; Windows, Linux and macOS packages from the same tag) — `package.json` stays `0.0.5`; the letter is the re-release inside a version. `CHANGELOG.md` is the record, `docs/RELEASE.md` the pipeline.
-- **In progress:** agent browser tools over the hardened browser window (`docs/BROWSER.md`); the accessibility remainder of the sensor suite — spoken and haptic alerts, switch-class input (`docs/SENSORS-ACCESSIBILITY.md`); 3D sources as stdio sidecars on Linux (`docs/PENDING-SENSOR-3D.md`).
+- **In progress:** agent browser tools over the hardened browser window (`docs/BROWSER.md`); the accessibility remainder of the sensor suite — spoken and haptic alerts, switch-class input (`docs/SENSORS-ACCESSIBILITY.md`); depth from the Creality CR-Scan Ferret as a stdio sidecar on Linux — **a reader, not a vendor binary** (`docs/SENSORS-FERRET.md`; the contract for sidecar authors is `docs/SENSOR-SIDECARS.md`).
 - **Standing:** keep Electron on a supported major (45 reaches end of life 2027-04-27; `docs/UPGRADE-ELECTRON.md`). The longer list is `docs/ROADMAP.md`.
