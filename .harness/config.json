@@ -90,7 +90,6 @@
     ]
   },
   "tts": {
-    "adapter": "piper",
     "voicesDir": "",
     "speakerFile": "",
     "engineModel": "",
