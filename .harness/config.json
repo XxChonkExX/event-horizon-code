@@ -80,8 +80,8 @@
       "model": ""
     },
     "tts": {
-      "bin": "",
-      "voice": ""
+      "bin": "/home/chonke/.eventhorizon/sensory/piper",
+      "voice": "/home/chonke/.eventhorizon/sensory/en_US-lessac-medium.onnx"
     },
     "candidateDirs": [],
     "notes": [
@@ -90,7 +90,7 @@
     ]
   },
   "tts": {
-    "adapter": "auto",
+    "adapter": "piper",
     "voicesDir": "",
     "speakerFile": "",
     "engineModel": "",
@@ -113,7 +113,7 @@
   },
   "engine": {
     "kind": "bundled",
-    "binaryPath": "C:/Users/mikeh/Documents/New OpenCode Project/chonkllama.cpp/build-vk/bin/Release/llama-server.exe",
+    "binaryPath": "/home/chonke/.eventhorizon/engine/llama-server",
     "port": 8905,
     "ggufDirs": [
       "F:/llmtrainingpipeline",

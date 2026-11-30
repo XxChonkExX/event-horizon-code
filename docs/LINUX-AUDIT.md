@@ -142,3 +142,56 @@ reveal line), and then run agent-run testing with the chonkllama engine.
   desktop; the API contract is verified against http.ts.
 - **Default workspace**: 0.0.3 creates `~/Documents/Event Horizon Code` as a
   default workspace root on first GUI boot (new workspace-root behavior).
+
+## Addendum 2 — 2026-11-30 (0.0.5 sensory + engine, hardware pass)
+
+Training was paused by the operator for this window; every heavy step was
+sequential and the gate checked before each.
+
+- **Electron 45.5.0 on native Wayland**: full 788-check suite (25 stages)
+  green; workbench runs (the #48859 fallback still doing its job).
+- **Engine-less Linux gap CLOSED on this box**: upstream llama.cpp
+  b12855 Vulkan build installed to ~/.eventhorizon/engine (Vulkan/RADV stack
+  present: libvulkan_radeon, /dev/kfd, renderD128), wired via
+  engine.binaryPath. gemma-4-E4B-it-Q4_K_M (+ mmproj-F16) loads in ~1.4s,
+  /health ok. Template auto-detect: [template gemma4].
+- **Vision lane verified end to end**: a REAL GStreamer capture of the
+  Ferret's RGB interface fed to the engine returned a correct, specific
+  description in 6.8s (finish_reason stop). Thinking-model note confirmed
+  live: small max_tokens budgets are consumed by reasoning_content with empty
+  content (the other box's numPredict fix is correct and needed).
+- **Sensor bus live test**: stdio sidecar (python3, argv-only) registered via
+  POST /api/sensors/stdio; JSON Lines flowed as bounded Observations; the
+  env-scrub was verified FROM INSIDE the sidecar (EH_PASS/EH_AUDIT_LOG
+  absent, PATH passes); DELETE killed it with no orphans. UX note: the
+  observations ring is newest-first and small - a boot-time line can scroll
+  out of limit=100 within seconds on a chatty sidecar; a "first N" or
+  per-kind filter would help diagnostics.
+- **Ears + mouth installed and round-tripped**: whisper.cpp Linux build via
+  the pinned sensory fetch (byte-exact, symlink chain restored, ldd clean),
+  base.en model via the catalog; piper + lessac voice installed manually.
+  **Bug found + fixed (src/server/tts.ts)**: piper was spawned with the
+  app's cwd - the rhasspy tarball resolves espeak-ng-data RELATIVE TO CWD,
+  so synthesis hung/failed from the repo dir; now spawns with
+  cwd = piper's own directory. Round trip proven: piper spoke a sentence,
+  whisper transcribed it back nearly verbatim.
+- **Agentic runs on the engine lane**: four real prompts (read tool incl. a
+  graceful missing-file path, an absolute-path over-refusal by the model, a
+  README question) - tool calling works through the jinja template, durable
+  run records created for every turn with lane=engine. think:low truncates
+  answers on this reasoning model (budget eaten by reasoning); medium is
+  the practical floor for it.
+- **CR-Scan Ferret depth: interface CONFIRMED exposed on stock Linux**
+  (video0/video2 enumerate 10-bit Greyscale = Z16 depth + 8-bit IR + MJPEG
+  at 1280x800@15). Consuming it needs the R10 system-memory mapping this
+  GStreamer build lacks (DMABuf-only) - exactly the P0 raw-reader sidecar
+  work in docs/SENSORS-FERRET.md. Survey + capture fixtures committed:
+  scripts/fixtures/v4l2survey.py, capture.py (raw-ioctl, no deps).
+- **Process names by artifact** (diagnostics lesson that cost an hour):
+  source checkout Electron main shows comm "electron"; packaged/AppImage
+  builds show "event-horizon-c". My listener greps matched only the latter
+  and produced two false "app died" incidents. Both alive checks should
+  match on the LISTENING PORT, never the comm name.
+- Snap curl writes to a PRIVATE /tmp namespace (files it writes are
+  invisible to the host shell) and cannot read host /tmp files; use native
+  wget/python for anything file-based.

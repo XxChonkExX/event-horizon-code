@@ -341,7 +341,11 @@ async function speakWithPiper(text: string, bin: string, voice: string): Promise
   const out = path.join(dir, `tts-${Date.now().toString(36)}.wav`);
   try {
     await new Promise<void>((resolve, reject) => {
-      const child = execFile(bin, ["-m", voice, "--output_file", out], { timeout: 120_000, windowsHide: true }, (err) => {
+      // cwd MUST be piper's own directory: the rhasspy tarball ships
+      // espeak-ng-data as a RELATIVE folder next to the binary, and piper
+      // resolves it against the process cwd (verified on Linux: spawned from
+      // the repo cwd it hangs/fails; from its own dir it synthesizes).
+      const child = execFile(bin, ["-m", voice, "--output_file", out], { timeout: 120_000, windowsHide: true, cwd: path.dirname(bin) }, (err) => {
         if (err) reject(new Error(String((err as Error).message).slice(0, 300)));
         else resolve();
       });
