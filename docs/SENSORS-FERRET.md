@@ -27,6 +27,7 @@ Companion documents: `docs/SENSORS.md` (the bus), `docs/SENSOR-SIDECARS.md` (the
 | Colour, IR and IMU are reachable through a patched Orbbec SDK v2 (PID added); **depth is not** | [orbbec/OrbbecSDK_v2#136] and our own build (same result) |
 | Stock Orbbec SDK v1.10.37 and v2.10.6 do not enumerate the device | measured here |
 | Up to 30 fps for all three streams together, on Linux | [tribuutscan] |
+| **The original Ferret enumerates the same interfaces on stock Linux**: depth as 10-bit Greyscale, IR as 8-bit Greyscale, colour as MJPEG, 1280x800 at 15 fps. **Frames were not yet consumed** - the GStreamer build on that box is DMABuf-only | Linux box, 2026-11-30 (`docs/LINUX-AUDIT.md`, Addendum 2; survey and capture fixtures in `scripts/fixtures/`) |
 
 ## 3. Licensing boundary (decided by the owner, 2026-11-28)
 
@@ -56,7 +57,7 @@ The first observation to build is the same for all of them: the **derived planar
 | Phase | What | Needs | Exit criterion |
 |---|---|---|---|
 | **P0 - ready now** | `depthToSectors()` in `src/shared/radar.ts` (depth image -> `laserscan` sectors) with tests; the sidecar contract (`docs/SENSOR-SIDECARS.md`) | a build window on a machine with commit headroom; **not yet run** | tests green; a synthetic depth image projects to the right sectors |
-| **P1 - confirm** | On the Linux box: `lsusb`, `/dev/video*`, then `tribuutscan` on **this** unit | the Ferret, the Linux box | depth, IR and colour stream on the original Ferret (documented only for the Pro) |
+| **P1 - confirm** | On the Linux box: `lsusb`, `/dev/video*`, then `tribuutscan` on **this** unit | the Ferret, the Linux box | depth, IR and colour **frames** stream on the original Ferret (documented only for the Pro). **Half done, 2026-11-30:** the interfaces and formats enumerate on stock Linux (`scripts/fixtures/v4l2survey.py`); reading frames with `read()` or `mmap` and confirming the packed 10-bit layout is the open half |
 | **P2 - reader sidecar** | `ehc-ferret-sidecar` (Linux): raw UVC capture -> JSON Lines at <= 20 lines/s: `laserscan` (sectors), `depth` (nearest, bearing, valid %), `imu`; full frames to a file with a `ref` | P1 | registers through `POST /api/sensors/stdio`, shows on the Radar view, `sensor_observe` returns it, **Stop everything** ends the process |
 | **P3 - Windows** | A native Windows reader for the same stream (plumbing sketch below). Not started. | a paused-training window for anything that boots WSL | a stated result, positive or negative |
 | **P4 - robotics use** | ROS 2 bridge over `ehc-bridge/1`; watches such as "obstacle closer than 20 cm"; accessibility lens (one switch, spoken alerts) | P2 | a watch fires on a real obstacle and the one switch ends it |
@@ -92,7 +93,7 @@ The printer's "AI LiDAR" is an Orbbec module wired into the printer's own comput
 
 ## 7. Open questions
 
-- Does the original Ferret behave like the Pro on Linux? (Only the Pro is documented.)
+- The original Ferret enumerates like the Pro on Linux. Do its frames read out with `read()` / `mmap`, and does the packed 10-bit layout match the Pro's (4 pixels per 5 bytes)? `scripts/fixtures/capture.py` has no decode path for the packed format yet.
 - What latency and effective range does the near-field projection have in practice?
 - Is there a Windows path at all without vendor binaries? (P3)
 - What is the IMU's output format on the HID interface? ([tribuutscan] reads it; not documented here.)

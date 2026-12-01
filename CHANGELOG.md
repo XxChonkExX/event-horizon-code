@@ -5,6 +5,15 @@ Format: Keep a Changelog; semver. Negative results are recorded, not hidden.
 
 ## [Unreleased]
 
+### Linux hardware pass (2026-11-30, `docs/LINUX-AUDIT.md` Addendum 2)
+- **Fixed: piper text-to-speech hung when spawned from the app's working directory.** The rhasspy tarball resolves `espeak-ng-data` relative to the working directory, so piper now runs from its own directory (`src/server/tts.ts`). A speak-then-transcribe round trip is proven on Linux.
+- **Verified on native Wayland with Electron 45.5.0:** the full suite (25 stages, 788 checks) is green; an upstream llama.cpp Vulkan build is wired as the engine; the vision lane described a real capture of the Ferret's RGB interface in 6.8 s; the stdio sidecar was exercised live (credential scrub confirmed from inside the sidecar, `DELETE` left no orphans); whisper.cpp and piper were installed and round-tripped; four agentic prompts ran on the engine lane with durable run records.
+- **Recorded, not changed:** on the reasoning model used there, `think:low` truncates answers because the budget goes to reasoning; medium is the practical floor.
+- **Creality CR-Scan Ferret:** its depth and IR interfaces enumerate on stock Linux (10-bit Greyscale depth, 8-bit IR, MJPEG colour at 1280x800, 15 fps). Frames were not consumed on that pass. Raw-ioctl survey and capture fixtures added under `scripts/fixtures/`.
+
+### Config hygiene
+- **Rule added to `AGENTS.md`:** the shared `.harness/config.json` carries machine *paths* (existence-checked, inert where absent) and never *behavior*. A behavioral `tts.adapter` override that leaked from one machine into the shared file broke CI's platform-default assertion; the key is removed, and an absent adapter means `auto`.
+
 ## [0.0.5b] - 2026-11-28 - Electron 45, stdio sidecar sources, vision robustness
 
 A re-release inside `0.0.5` (`package.json` stays `0.0.5`). No breaking change. Code is identical to the tree that passed the full suite at `32ea8f5`: **25 stages, 772 checks + 14 smoke, ALL PASS**; CI re-runs the full suite on the tag.
