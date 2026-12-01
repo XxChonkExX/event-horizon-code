@@ -114,3 +114,17 @@ Invoke-RestMethod http://127.0.0.1:9333/json          # the page target + its we
 ```
 
 Node 22+ has a built-in `WebSocket`, so a short script can `Runtime.evaluate` in the page and `Page.captureScreenshot` it. Checks worth running there before a release: `navigator.permissions.query` for `clipboard-read`, `clipboard-write`, `microphone` (expect `granted`) and `camera` (expect not granted); `getUserMedia({video:true})` refused; the editor (`.ehc-editor-shell`) and terminal (`.xterm`) present on the first paint; no child of `aside.chat` extending past its right edge. Close the app and relaunch it normally afterwards.
+
+## Engine staging for Linux/macOS (0.0.5+)
+
+`node scripts/prepare-engine.mjs --stage linux-x64|darwin-arm64|darwin-x64`
+downloads the PINNED upstream llama.cpp build for the target platform
+(SHA-256 verified against the table in the script; `EH_ENGINE_URL` +
+`EH_ENGINE_SHA256` re-pin), extracts only `llama-server` / `llama-tts` and
+the shared objects they load (loader symlinks restored, traversal refused),
+and writes the manifest. Windows keeps the chonkllama chonk-buffer build via
+`EH_ENGINE_SRC` as before. Local-source discovery still wins over the
+download. Verified live on Ubuntu 26.04 (linux-x64: 38 files incl. 7 loader
+links, `llama-server --version` runs from the staging dir) and structurally
+for darwin-arm64; the macOS runners execute the same code path at release
+time.
