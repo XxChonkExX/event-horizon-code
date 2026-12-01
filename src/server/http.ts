@@ -66,6 +66,7 @@ onObservation((o, meta) => broadcastAll("sensor", { kind: meta?.watchId ? "watch
 onBusEvent((e) => broadcastAll("sensor", { kind: e.kind, id: e.id }));
 import { listVoices, speak, ttsDoctor } from "./tts";
 import { listAgentRuns, runTimeline, cancelRun as cancelAgentRun, resumeRun } from "./agentrun";
+import { convene, listConferences, getConference } from "./conference";
 import { APP_VERSION } from "../shared/version";
 import { secretsStatus, writeSecret, deleteSecret, encryptAllSecrets, validProviderId, readSecret, createBackup, listBackups, deleteBackup, usableByokProviders, byokModelId, byokProviderFromModel } from "./secrets";
 import { listSops, getSop, startRun, getRun, listRuns, approveRun, cancelRun } from "./sop";
@@ -897,8 +898,8 @@ export function startHttpServer(opts: ServerOpts): http.Server {
             audit({ tool: "acp.session.new", note: s.id });
             sendJson(res, 200, { sessionId: s.id });
           } else if (method === "session/prompt") {
-            const params = (body.params ?? {}) as { sessionId?: string; text?: string; think?: string; model?: string; provider?: string; numPredict?: number; timeoutMs?: number; worktree?: string; images?: string[]; autoApprove?: boolean; profileId?: string; agent?: string; runId?: string; approvals?: string };
-            audit({ tool: "acp.session.prompt", note: `${params.sessionId ?? ""}:${params.think ?? "default"}:${params.provider ?? "ollama"}:${params.images?.length ?? 0}img${params.autoApprove ? ":auto" : ""}` });
+            const params = (body.params ?? {}) as { sessionId?: string; text?: string; think?: string; model?: string; provider?: string; numPredict?: number; timeoutMs?: number; worktree?: string; images?: string[]; autoApprove?: boolean; profileId?: string; agent?: string; runId?: string; approvals?: string; plan?: boolean };
+            audit({ tool: "acp.session.prompt", note: `${params.sessionId ?? ""}:${params.think ?? "default"}:${params.provider ?? "ollama"}:${params.images?.length ?? 0}img${params.autoApprove ? ":auto" : ""}${params.plan === true ? ":plan" : ""}` });
             // Sweep-3 finding 9: autoApprove here is the OPERATOR channel - it
             // originates from the renderer's "auto-approve tools" checkbox and
             // profile config, both set by the credential holder. Anything with
@@ -946,6 +947,7 @@ export function startHttpServer(opts: ServerOpts): http.Server {
               // immediate, stated non-execution.
               approvals: params.approvals === "interactive" ? "interactive" : undefined,
               agent: params.agent,
+              plan: params.plan === true,
               runId: params.runId,
               profileId: params.profileId ?? process.env.EH_PROFILE,
               isCancelled: cancelWatcher(sessionId),
@@ -1660,6 +1662,47 @@ export function startHttpServer(opts: ServerOpts): http.Server {
     // (sensoryfetch.ts); this surface just reports it and runs one job.
     if (req.method === "GET" && url.pathname === "/api/sensory/catalog") {
       return sendJson(res, 200, { ...catalogStatus(), links: CATALOG_LINKS, job: fetchState() });
+    }
+    // ---- Conference Room (round table, logged) ----
+    // The table runs bounded rounds and writes its transcript; the operator
+    // reads it, the model cannot convene or speak into it uninvited.
+    if (req.method === "POST" && url.pathname === "/api/conference/convene") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", async () => {
+        try {
+          const b = JSON.parse(raw || "{}") as { topic?: unknown; participants?: unknown; rounds?: unknown; initiator?: unknown; context?: unknown };
+          if (typeof b.topic !== "string" || !b.topic.trim()) return sendJson(res, 400, { ok: false, error: "topic required" });
+          if (!Array.isArray(b.participants) || b.participants.length < 1) return sendJson(res, 400, { ok: false, error: "participants required" });
+          req.setTimeout(600_000); // the table can run for minutes; the socket must hold
+          const rec = await convene({
+            topic: b.topic as string,
+            participants: (b.participants as Array<Record<string, unknown>>).map((p) => ({
+              label: String(p.label ?? p.model ?? "participant").slice(0, 60),
+              model: String(p.model ?? "").slice(0, 120),
+              lane: (p.lane === "byok" || p.lane === "ollama" ? p.lane : "engine") as "engine" | "ollama" | "byok",
+              provider: typeof p.provider === "string" ? p.provider.slice(0, 32) : undefined,
+              persona: typeof p.persona === "string" ? p.persona.slice(0, 200) : undefined,
+            })),
+            rounds: typeof b.rounds === "number" ? b.rounds : 1,
+            initiator: (b.initiator === "after-action" || b.initiator === "emergency" ? b.initiator : "user") as "user" | "after-action" | "emergency",
+            context: typeof b.context === "string" ? b.context : undefined,
+          });
+          return sendJson(res, rec.error ? 500 : 200, { ok: !rec.error, conference: rec });
+        } catch (e) {
+          return sendJson(res, 400, { ok: false, error: String((e as Error).message ?? e).slice(0, 200) });
+        }
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/conference") {
+      return sendJson(res, 200, { conferences: listConferences() });
+    }
+    if (req.method === "GET" && url.pathname.startsWith("/api/conference/")) {
+      const id = decodeURIComponent(url.pathname.slice("/api/conference/".length));
+      const rec = getConference(id);
+      if (!rec) return sendJson(res, 404, { error: `no such conference: ${id}` });
+      return sendJson(res, 200, rec);
     }
     if (req.method === "GET" && url.pathname === "/api/sensory/fetch/status") {
       return sendJson(res, 200, { job: fetchState() });

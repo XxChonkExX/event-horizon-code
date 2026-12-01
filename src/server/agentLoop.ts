@@ -48,6 +48,12 @@ export type AgentTurnParams = {
   profileId?: string;
   // SOP agent nodes prepend role/step framing to the system prompt.
   extraSystem?: string;
+  // PLAN MODE: research and planning only. The toolset is restricted to
+  // read-only + research tools (no edit/write/bash/run_js/verify/mcp), the
+  // system prompt says so, and the expected answer is a written plan. The
+  // model cannot mutate the workspace in this mode even with an approval
+  // grant: the tools simply are not advertised.
+  plan?: boolean;
   // Cooperative cancellation (ACP session/cancel): polled between steps.
   isCancelled?: () => boolean;
   // Interactive approvals: when "interactive", an `ask` tool call nobody has
@@ -290,12 +296,25 @@ async function runAgentTurnUnlocked(p: AgentTurnParams): Promise<AgentTurnResult
   // Agent persona: "coder" borrows DeepSeek-coder discipline (read-first,
   // minimal diff, verify); anything else uses the standard agent prompt.
   const persona = p.agent === "coder" ? AGENT_CODER_SYSTEM : AGENT_SYSTEM;
-  const convo: ChatMessage[] = [{ role: "system", content: persona + (p.extraSystem ?? "") + memoryBlock + instructionBlock }, ...hist, userMsg];
+  const planBlock = planMode
+    ? "\n\nPLAN MODE: you are researching and planning, not executing. Mutating tools are not available in this mode. Investigate with the read-only tools offered, reason about architecture and approach, and end with a concrete, ordered PLAN as your final answer (steps, files touched, risks, open questions). Do not promise actions; propose them."
+    : "";
+  const convo: ChatMessage[] = [{ role: "system", content: persona + planBlock + (p.extraSystem ?? "") + memoryBlock + instructionBlock }, ...hist, userMsg];
   // Tools = built-ins + any MCP servers configured (namespaced mcp_*).
   // Beyond a threshold, advertise a core set + tool_search and load the
   // rest on demand - a 60-tool MCP server would otherwise flood context.
   if (hasMcpServers()) { try { await ensureMcpServers(); } catch { /* audited in mcp.ts */ } }
-  const allTools: ToolDef[] = [...TOOL_SPECS, ...mcpTools()];
+  let allTools: ToolDef[] = [...TOOL_SPECS, ...mcpTools()];
+  let planMode = false;
+  if (p.plan === true) {
+    // PLAN MODE: research and planning only. Read-only + research tools are
+    // advertised; everything that mutates the workspace or leaves the sandbox
+    // is simply absent - an approval grant cannot conjure a tool that was
+    // never offered. MCP tools are excluded wholesale (unreviewed surface).
+    const PLAN_TOOLS = new Set(["read", "ls", "grep", "glob", "engram_search", "calc_verify", "code_complete", "tool_search", "todo", "websearch", "webfetch"]);
+    allTools = allTools.filter((t) => PLAN_TOOLS.has((t as { name?: string }).name ?? ""));
+    planMode = true;
+  }
   const { advertised } = splitToolset(allTools);
 
   // One model call on whichever lane applies, with the agent tool set.

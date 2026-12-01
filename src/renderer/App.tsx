@@ -11,6 +11,7 @@ import ModelManager from "./ModelManager";
 import ProfilesPanel from "./ProfilesPanel";
 import SessionsPanel from "./SessionsPanel";
 import RunsPanel from "./RunsPanel";
+import ConferencePanel from "./ConferencePanel";
 import MemoryPanel from "./MemoryPanel";
 import SensoryPanel from "./SensoryPanel";
 import SensorsPanel from "./SensorsPanel";
@@ -145,6 +146,7 @@ export default function App() {
     // New panels go LAST: the selected tab is remembered by index, so an
     // insertion in the middle would silently move everyone's remembered tab.
     { id: "sensors", label: "Sensors", el: () => <SensorsPanel /> },
+    { id: "conference", label: "Conference", el: () => <ConferencePanel /> },
   ];
   const [panelTab, setPanelTab] = createSignal(loadNum("ehc.panelTab", 0, 0, PANELS.length - 1));
   // Side-bar "Session log manager" button: reveals the bottom panels row with
@@ -397,6 +399,10 @@ export default function App() {
     const sid = session;
     const thinkMatch = text.match(/\/think:(low|medium|high|max)/i);
     const lvl = thinkMatch ? thinkMatch[1].toLowerCase() : think();
+    // /plan prefix: research-and-plan mode for this turn (read-only tools,
+    // the answer is a written plan). Stripped from what the model sees.
+    const isPlan = /^\/plan\b/i.test(text);
+    const promptText = isPlan ? text.replace(/^\/plan\b\s*/i, "") : text;
     setMessages((m) => [...m, { role: "user", text }]);
     setInput("");
     setLiveText("");
@@ -412,7 +418,7 @@ export default function App() {
       const res = await apiFetch("/api/acp/session/prompt", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ params: { sessionId: sid, text, think: lvl, model: model() || undefined, numPredict: tokens(), autoApprove: autoApprove(), worktree: wt(), approvals: "interactive" } }),
+        body: JSON.stringify({ params: { sessionId: sid, text: promptText, plan: isPlan || undefined, think: lvl, model: model() || undefined, numPredict: tokens(), autoApprove: autoApprove(), worktree: wt(), approvals: "interactive" } }),
         timeoutMs: 16 * 60_000,
       });
       const data = (await res.json().catch(() => ({}))) as { reply?: string; hint?: string; error?: string; thinking?: string; model?: string; tokens?: number; attempts?: number; budget?: number };

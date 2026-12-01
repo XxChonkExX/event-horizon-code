@@ -171,6 +171,7 @@ export default function ChatColumn(props: {
 
   // Slash commands: shown when the composer's current token starts with "/".
   const SLASH_COMMANDS = [
+    { cmd: "/plan", hint: "research & plan mode - read-only tools, the answer is a plan" },
     { cmd: "/think:low", hint: "fastest - minimal reasoning" },
     { cmd: "/think:medium", hint: "balanced (default)" },
     { cmd: "/think:high", hint: "step by step, verify details" },
