@@ -10,6 +10,7 @@ import { apiJson, apiFetch } from "./api";
 type ConferenceListItem = { id: string; topic: string; initiator: string; startedAt: string; endedAt?: string; participants: number };
 type ConferenceRecord = {
   id: string; topic: string; initiator: string; startedAt: string; endedAt?: string;
+  participants: Array<{ label: string; model: string; lane: string }>;
   transcript: Array<{ round: number; speaker: string; kind: string; text: string; at: string }>;
   brief?: string; error?: string;
 };

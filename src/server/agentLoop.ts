@@ -293,6 +293,10 @@ async function runAgentTurnUnlocked(p: AgentTurnParams): Promise<AgentTurnResult
     instructionBlock = "\n\nSession instructions (durable - remembered via the remember tool, they persist across compaction):\n" + lines.join("\n");
   }
   const memoryBlock = readWorkspaceMemory(p.workdir);
+  // PLAN MODE: research and planning only (declared before use in both the
+  // system prompt and the toolset below).
+  const planMode = p.plan === true;
+  const PLAN_TOOLS = new Set(["read", "ls", "grep", "glob", "engram_search", "calc_verify", "code_complete", "tool_search", "todo", "websearch", "webfetch"]);
   // Agent persona: "coder" borrows DeepSeek-coder discipline (read-first,
   // minimal diff, verify); anything else uses the standard agent prompt.
   const persona = p.agent === "coder" ? AGENT_CODER_SYSTEM : AGENT_SYSTEM;
@@ -305,15 +309,12 @@ async function runAgentTurnUnlocked(p: AgentTurnParams): Promise<AgentTurnResult
   // rest on demand - a 60-tool MCP server would otherwise flood context.
   if (hasMcpServers()) { try { await ensureMcpServers(); } catch { /* audited in mcp.ts */ } }
   let allTools: ToolDef[] = [...TOOL_SPECS, ...mcpTools()];
-  let planMode = false;
-  if (p.plan === true) {
-    // PLAN MODE: research and planning only. Read-only + research tools are
-    // advertised; everything that mutates the workspace or leaves the sandbox
-    // is simply absent - an approval grant cannot conjure a tool that was
-    // never offered. MCP tools are excluded wholesale (unreviewed surface).
-    const PLAN_TOOLS = new Set(["read", "ls", "grep", "glob", "engram_search", "calc_verify", "code_complete", "tool_search", "todo", "websearch", "webfetch"]);
+  if (planMode) {
+    // PLAN MODE toolset: read-only + research tools are advertised; everything
+    // that mutates the workspace or leaves the sandbox is simply absent - an
+    // approval grant cannot conjure a tool that was never offered. MCP tools
+    // are excluded wholesale (unreviewed surface).
     allTools = allTools.filter((t) => PLAN_TOOLS.has((t as { name?: string }).name ?? ""));
-    planMode = true;
   }
   const { advertised } = splitToolset(allTools);
 
