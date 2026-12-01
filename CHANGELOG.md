@@ -5,6 +5,15 @@ Format: Keep a Changelog; semver. Negative results are recorded, not hidden.
 
 ## [Unreleased]
 
+### Engine staging for Linux/macOS + Plan mode + Conference Room (2026-12-01, Strix session)
+
+- **Engine staging:** `prepare-engine.mjs --stage linux-x64|darwin-arm64|darwin-x64` downloads a SHA-256-pinned upstream llama.cpp build for the target platform and extracts only the server (and `llama-tts`) plus the shared objects it loads — safe tar.gz reader (flattened names, traversal refused, loader symlinks restored; hardlink chains handled). Verified live on Linux (38 files; `llama-server --version` runs from the staging dir) and structurally for darwin; Windows keeps the chonkllama chonk-buffer build. `docs/RELEASE.md` documents it.
+- **Plan mode:** `/plan` in the composer or `params.plan` — the toolset is filtered to read-only + research tools (mutating tools are not advertised, so no approval grant can reach them) and the system prompt requires a written plan as the final answer. `docs/PLAN-MODE.md`.
+- **Conference Room:** `src/server/conference.ts` — an operator-convened round table: 1-6 seats across the engine/Ollama/BYOK lanes, blind opening positions (anti-anchoring), bounded challenge rounds, a chair-written brief (the chair records, never decides), one model call in flight at a time, full transcript + brief logged to `~/.eventhorizon/conference/`. `POST /api/conference/convene`, list + read routes, and a Conference panel in the workbench. `docs/CONFERENCE-ROOM.md`.
+- **Worklist:** `docs/WORKLIST.md` compiles the active items (Ferret P0-P4, macOS keyring proof, sensor-bus polish, Mission Control lane).
+- **Fixed:** two typecheck errors in the new code (a `planMode` used before declaration; a missing `participants` field in the panel's record type). Typecheck exit=0.
+- **BYOK on this machine:** four provider keys migrated from another tool and sealed via the desktop keychain (operator-local; nothing in the repo).
+
 ### Linux hardware pass (2026-11-30, `docs/LINUX-AUDIT.md` Addendum 2)
 - **Fixed: piper text-to-speech hung when spawned from the app's working directory.** The rhasspy tarball resolves `espeak-ng-data` relative to the working directory, so piper now runs from its own directory (`src/server/tts.ts`). A speak-then-transcribe round trip is proven on Linux.
 - **Verified on native Wayland with Electron 45.5.0:** the full suite (25 stages, 788 checks) is green; an upstream llama.cpp Vulkan build is wired as the engine; the vision lane described a real capture of the Ferret's RGB interface in 6.8 s; the stdio sidecar was exercised live (credential scrub confirmed from inside the sidecar, `DELETE` left no orphans); whisper.cpp and piper were installed and round-tripped; four agentic prompts ran on the engine lane with durable run records.

@@ -64,6 +64,12 @@ plain message instead of running as a silent server-only zombie — use
 load", the renderer build is missing (`npm run build`) or the dev server is
 not running (`npm run dev`); the page names the cause and the fix.
 
+Also on Linux: `npm run desktop:install` adds the app icon, a launcher entry
+and (GNOME) a dock pin for a source checkout — idempotent, `--uninstall` to
+remove. To bundle an inference engine into Linux/macOS packaging:
+`node scripts/prepare-engine.mjs --stage linux-x64|darwin-arm64|darwin-x64`
+(pinned upstream builds, SHA-256 verified — see `docs/RELEASE.md`).
+
 ## Smoke check (headless)
 
 ```bash

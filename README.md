@@ -8,7 +8,8 @@ Ships as an Electron app (Windows, Linux, macOS) with a workbench UI modelled on
 
 ## What it does
 
-- **Agentic chat with tools, memory and plan control** — `/think:low|medium|high|max` per message, and a bounded loop (4 steps, budgeted retries, context-overflow recovery).
+- **Agentic chat with tools, memory and plan control** — `/think:low|medium|high|max` per message, `/plan` for a research-and-planning turn (read-only tools, the answer is a written plan), and a bounded loop (4 steps, budgeted retries, context-overflow recovery).
+- **Conference Room** — a round table, not a chat: convene 1–6 seats (bundled engine, Ollama or BYOK) on one topic; blind opening positions, bounded challenge rounds, and a chair-written brief. Text only, one voice at a time, the full transcript logged for review.
 - **Real agent tools** — read / write / edit / bash / grep / glob / run tests (`verify`), a JS programmatic tool-caller (`run_js`), exact arithmetic (`calc_verify`), and deterministic emulators (`ti85`, `pyvm`, `rv32`, `z80`, `m6502`, `thumb2`, `dataflow`) via AfterImage.
 - **Approvals that reach you** — an `ask` tool shows a card with exactly what will run (the diff, the command, the question) and waits. Approve once or for the session (a revocable grant), or deny. The model can never approve its own work.
 - **Bundled inference engine** — the `chonkllama.cpp` sidecar (OpenAI-compatible `/v1`, Vulkan, Chonk Buffer pool); also routes to **Ollama** or any **BYOK OpenAI-compatible** endpoint. Ladder: engine → Ollama → BYOK.
@@ -30,7 +31,7 @@ Ships as an Electron app (Windows, Linux, macOS) with a workbench UI modelled on
 - **Unsigned builds.** There is no code-signing certificate: Windows SmartScreen and macOS Gatekeeper will warn. macOS needs right-click > Open.
 - **Not bundled**: the whisper.cpp speech engine and its models (optional download, or your package manager), the AfterImage engram (imported via subprocess — `docs/ENGRAM_INTEGRATION.md`) and the AgentWatch `aw` CLI. Every absent dependency is stated in the UI rather than faked.
 - **The detonation lane needs an OS sandbox backend** — WSL2 namespaces on Windows, bubblewrap on Linux, Seatbelt on macOS. Without one it refuses plainly.
-- **Linux and macOS packages are engine-less**: they use your own llama.cpp build, Ollama or BYOK. macOS is built by CI and has not been tested on a Mac by the project. The Linux packages are built on Ubuntu 26.04 and have not had a full desktop smoke test for this release.
+- **Linux and macOS packages ship engine-less** (use your own llama.cpp build, Ollama or BYOK). The packer can now stage a pinned upstream engine for them (`prepare-engine.mjs --stage`, verified on Linux; darwin verified structurally), so the next packaged release can carry one — macOS is still built by CI and untested on a real Mac by the project.
 - **3D scanning is not available.** The one scanner tested (Creality CR-Scan Ferret) gates its depth stream behind its vendor's software; its RGB camera works as a camera source. The path to real depth is documented in `docs/PENDING-SENSOR-3D.md`.
 
 ## Release
@@ -42,7 +43,7 @@ The pipeline is hand-driven and described in [`docs/RELEASE.md`](docs/RELEASE.md
 | Platform | Artifacts |
 |---|---|
 | Windows 10/11 (x64) | NSIS installer + MSI, with the Vulkan inference engine staged and SHA-256 verified |
-| Linux x64 | AppImage, deb and rpm, built from the same commit on Ubuntu 26.04 (engine-less) |
+| Linux x64 | AppImage, deb and rpm, built from the same commit on Ubuntu 26.04 (engine-less; the packer stages a pinned engine on request) |
 | macOS (Apple silicon) | unsigned .dmg and .zip built by GitHub CI (engine-less); needs macOS 13 or later |
 
 Every release ships a SHA-256 sheet per platform. The binaries are unsigned, so verify before running.
@@ -94,7 +95,8 @@ The bundled engine is **chonkllama.cpp** (an MIT-licensed, Vulkan-accelerated fo
 
 1. **Machine-specific binary**: `.harness/config.json → engine.binaryPath`
 2. **Packaged binaries** (SHA-pinned, for installers): dropped into `resources/engine/`
-3. **Env override:** `EH_ENGINE_BIN=/path/to/llama-server`
+3. **Staged from upstream** (Linux/macOS): `node scripts/prepare-engine.mjs --stage linux-x64|darwin-arm64|darwin-x64` — pinned release build, SHA-256 verified, only the server and its libraries kept
+4. **Env override:** `EH_ENGINE_BIN=/path/to/llama-server`
 
 Everything else is automatic: `GET /api/engine/models` scans `~/.eventhorizon/models`, `./models` and config-added dirs for GGUFs; `POST /api/engine/start` loads one with `--jinja` (required for tool calling) and `-c 8192` (context kept small so it coexists with other GPU work); a vision model is paired by passing `mmprojPath`. `GET /api/engine/templates` auto-detects the model family and supplies the matching tool-capable chat template.
 
@@ -172,4 +174,4 @@ Roadmap and UI/UX notes: [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/UIUX-AU
 
 ---
 
-Status: **v0.0.5b (alpha)**. Windows (NSIS/MSI, Vulkan engine), Linux (AppImage/deb/rpm, engine-less) and macOS (unsigned arm64 dmg/zip via CI, engine-less) are packaged. Rough edges and deferrals are documented in `docs/`; please file issues.
+Status: **v0.0.5b (alpha)**. Windows (NSIS/MSI, Vulkan engine), Linux (AppImage/deb/rpm, engine-less) and macOS (unsigned arm64 dmg/zip via CI, engine-less) are packaged; the packer can now stage a pinned engine for Linux/macOS on request. Rough edges, deferrals and the active worklist are documented in `docs/` (`docs/WORKLIST.md` is the running list); please file issues.
