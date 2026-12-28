@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.5",
   "main": "out/main/index.js",
-  "description": "Event Horizon Code — Desktop-first multi-window coding harness. Local models first. MIT.",
+  "description": "Event Horizon Code \u2014 Desktop-first multi-window coding harness. Local models first. MIT.",
   "license": "MIT",
   "author": {
     "name": "XxChonkExX",
@@ -44,7 +44,7 @@
     "desktop:install": "node scripts/install-desktop.mjs",
     "serve": "node scripts/run-electron-node.mjs node_modules/tsx/dist/cli.mjs scripts/serve.ts",
     "serve:node": "tsx scripts/serve.ts",
-    "postinstall": "electron-builder install-app-deps || echo '[ehc] WARN: native dependency install failed - see docs/RUNTIME.md (store falls back to in-memory; node-pty disabled)'",
+    "postinstall": "electron-builder install-app-deps || echo '[ehc] WARN: native dependency install failed - see docs/RUNTIME.md (store falls back to in-memory; node-pty disabled)'; node scripts/check-sandbox.mjs || true",
     "rebuild": "electron-rebuild -f -w better-sqlite3,@lydell/node-pty",
     "lsp:test": "tsx scripts/test-lsp.ts",
     "detonate:test": "tsx scripts/test-detonate.ts",

@@ -105,3 +105,11 @@ Verified live (2026-11-10): health OK, models resolve, session `ses_*` persisted
 ## GPU / training etiquette
 
 See `docs/GPU.md`. Short version: UI pins to the primary card; training card keeps ≥8GB free; ask before any quant, image pull, or VM bring-up.
+
+Source checkouts on Linux: a fresh `npm ci` re-extracts `chrome-sandbox`
+without the suid bit, and Chromium **aborts at boot** ("The SUID sandbox
+helper binary was found, but is not configured correctly") instead of
+falling back — the dock click shows loading and nothing opens. The
+postinstall prints the two fixes; the quick one is renaming the helper away
+(`mv node_modules/electron/dist/chrome-sandbox{,.disabled}`) so the
+namespace sandbox is used.
